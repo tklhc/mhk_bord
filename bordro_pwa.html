@@ -1,0 +1,988 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0,viewport-fit=cover"/>
+<meta name="theme-color" content="#0f172a"/>
+<meta name="apple-mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
+<meta name="apple-mobile-web-app-title" content="Bordro"/>
+<meta name="mobile-web-app-capable" content="yes"/>
+<title>Bordro & Fazla Mesai</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<style>
+/* ── Reset & Base ── */
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+:root{
+  --bg:#0f172a; --bg2:#1e293b; --bg3:#263348; --bg4:#0d1829;
+  --border:rgba(148,163,184,.13); --border2:rgba(148,163,184,.22);
+  --text:#e2e8f0; --muted:#94a3b8; --faint:#475569;
+  --amber:#f59e0b; --amber2:#fcd34d;
+  --amber-bg:rgba(245,158,11,.10); --amber-br:rgba(245,158,11,.35);
+  --blue:#60a5fa; --blue-bg:rgba(96,165,250,.10); --blue-br:rgba(96,165,250,.35);
+  --green:#86efac; --green-bg:rgba(134,239,172,.10); --green-br:rgba(134,239,172,.3);
+  --red:#fca5a5;
+  --r:12px; --rl:16px;
+  --header-h:60px;
+  --nav-h:64px;
+  --safe-top:env(safe-area-inset-top,0px);
+  --safe-bot:env(safe-area-inset-bottom,0px);
+}
+html{height:100%}
+body{
+  background:var(--bg);color:var(--text);
+  font-family:-apple-system,BlinkMacSystemFont,'SF Pro Display','Segoe UI',system-ui,sans-serif;
+  min-height:100%;min-height:-webkit-fill-available;
+  padding-top:calc(var(--header-h) + var(--safe-top));
+  padding-bottom:calc(var(--nav-h) + var(--safe-bot));
+  overflow-x:hidden;
+  -webkit-font-smoothing:antialiased;
+}
+
+/* ── Fixed Header ── */
+.app-header{
+  position:fixed;top:0;left:0;right:0;z-index:100;
+  height:calc(var(--header-h) + var(--safe-top));
+  padding-top:var(--safe-top);
+  background:rgba(15,23,42,.96);
+  backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);
+  border-bottom:1px solid var(--border);
+  display:flex;align-items:center;gap:12px;
+  padding-left:16px;padding-right:16px;
+}
+.app-logo{
+  width:34px;height:34px;background:var(--amber);border-radius:8px;
+  display:flex;align-items:center;justify-content:center;
+  font-size:16px;font-weight:800;color:#0f172a;flex-shrink:0;
+  font-family:-apple-system,BlinkMacSystemFont,system-ui,sans-serif;
+}
+.app-title{font-size:16px;font-weight:700;color:#f8fafc;letter-spacing:-.3px}
+.app-sub{font-size:11px;color:var(--muted);margin-top:1px}
+
+/* ── Bottom Tab Navigation ── */
+.bottom-nav{
+  position:fixed;bottom:0;left:0;right:0;z-index:100;
+  height:calc(var(--nav-h) + var(--safe-bot));
+  padding-bottom:var(--safe-bot);
+  background:rgba(15,23,42,.97);
+  backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);
+  border-top:1px solid var(--border);
+  display:flex;
+}
+.nav-btn{
+  flex:1;display:flex;flex-direction:column;align-items:center;
+  justify-content:center;gap:4px;border:none;background:transparent;
+  color:var(--faint);cursor:pointer;padding:8px 4px;
+  transition:color .2s;font-family:inherit;
+  -webkit-tap-highlight-color:transparent;
+}
+.nav-btn.active{color:var(--amber)}
+.nav-btn svg{width:22px;height:22px;stroke-width:1.8;transition:transform .15s}
+.nav-btn:active svg{transform:scale(.88)}
+.nav-btn span{font-size:10px;font-weight:600;letter-spacing:.5px;text-transform:uppercase}
+
+/* ── Scrollable Content ── */
+.content{padding:16px 16px 8px}
+
+/* ── Tab Panels ── */
+.tab-panel{display:none}
+.tab-panel.active{display:block;animation:fadeUp .28s ease}
+@keyframes fadeUp{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+
+/* ── Section Header ── */
+.section-head{
+  font-size:10px;letter-spacing:2.5px;text-transform:uppercase;
+  color:var(--faint);margin:20px 0 10px;
+  padding-top:16px;border-top:1px solid var(--border);
+}
+.section-head:first-child{margin-top:0;padding-top:0;border-top:none}
+
+/* ── Cards ── */
+.card{
+  background:rgba(30,41,59,.9);border:1px solid var(--border);
+  border-radius:var(--rl);padding:16px;margin-bottom:12px;
+}
+
+/* ── Form Fields ── */
+.field{margin-bottom:14px}
+.field:last-child{margin-bottom:0}
+.field label{
+  display:block;font-size:11px;letter-spacing:1.5px;
+  text-transform:uppercase;color:var(--muted);margin-bottom:8px;font-weight:500;
+}
+input[type=number],input[type=text],select{
+  width:100%;background:rgba(15,23,42,.9);
+  border:1.5px solid rgba(245,158,11,.2);border-radius:10px;
+  padding:13px 14px;color:#f8fafc;
+  font-size:16px; /* prevents iOS zoom */
+  font-family:inherit;
+  outline:none;transition:border-color .2s,box-shadow .2s;
+  appearance:none;-webkit-appearance:none;
+}
+input:focus,select:focus{
+  border-color:var(--amber);
+  box-shadow:0 0 0 3px rgba(245,158,11,.12);
+}
+input::placeholder{color:var(--faint)}
+select{
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='7'%3E%3Cpath fill='%2394a3b8' d='M5 7L0 0h10z'/%3E%3C/svg%3E");
+  background-repeat:no-repeat;background-position:right 14px center;padding-right:36px;cursor:pointer;
+}
+select option{background:#1e293b}
+
+/* ── Toggle ── */
+.toggle-group{
+  display:flex;gap:4px;background:var(--bg3);
+  border:1px solid var(--border);border-radius:10px;padding:4px;margin-bottom:16px;
+}
+.toggle-btn{
+  flex:1;padding:10px 8px;font-size:12px;font-weight:600;
+  letter-spacing:.5px;text-transform:uppercase;text-align:center;
+  border:none;background:transparent;color:var(--muted);cursor:pointer;
+  border-radius:7px;transition:all .2s;font-family:inherit;
+}
+.toggle-btn.active{background:var(--bg4);border:1px solid var(--amber-br);color:var(--amber)}
+.toggle-btn:active{transform:scale(.96)}
+
+/* ── Checkbox row ── */
+.check-row{
+  display:flex;align-items:center;gap:12px;padding:12px 0;
+  cursor:pointer;user-select:none;border-bottom:1px solid var(--border);
+}
+.check-row:last-child{border-bottom:none}
+.check-row input[type=checkbox]{
+  width:20px;height:20px;accent-color:var(--amber);
+  cursor:pointer;flex-shrink:0;border-radius:4px;
+}
+.check-row span{font-size:13px;color:var(--muted);line-height:1.4}
+
+/* ── Primary Button ── */
+.btn{
+  width:100%;margin-top:16px;
+  background:linear-gradient(135deg,#f59e0b,#d97706);
+  border:none;border-radius:12px;padding:15px 24px;
+  color:#0f172a;font-size:15px;font-weight:700;
+  letter-spacing:.5px;cursor:pointer;font-family:inherit;
+  transition:transform .12s,box-shadow .15s;
+  -webkit-tap-highlight-color:transparent;
+}
+.btn:active{transform:scale(.97);box-shadow:0 2px 10px rgba(245,158,11,.2)}
+
+/* ── PDF Button ── */
+.btn-pdf{
+  width:100%;margin-top:12px;
+  display:flex;align-items:center;justify-content:center;gap:8px;
+  background:transparent;border:1.5px solid var(--amber-br);
+  border-radius:12px;padding:13px 24px;
+  color:var(--amber);font-size:14px;font-weight:700;
+  letter-spacing:.5px;cursor:pointer;font-family:inherit;
+  transition:background .15s;
+}
+.btn-pdf:active{background:var(--amber-bg)}
+
+/* ── Error ── */
+.err{
+  margin-top:10px;background:rgba(239,68,68,.1);
+  border:1px solid rgba(239,68,68,.3);border-radius:10px;
+  padding:10px 14px;font-size:13px;color:#fca5a5;
+}
+
+/* ── Hero result card ── */
+.hero{
+  background:linear-gradient(135deg,rgba(245,158,11,.13),rgba(217,119,6,.06));
+  border:1px solid var(--amber-br);border-radius:var(--rl);
+  padding:20px;margin-bottom:12px;
+}
+.hero-label{font-size:10px;letter-spacing:2.5px;color:var(--amber);text-transform:uppercase;margin-bottom:6px}
+.hero-val{font-size:36px;font-weight:700;color:var(--amber2);letter-spacing:-1px;line-height:1}
+.hero-sub{font-size:12px;color:var(--muted);margin-top:6px}
+.hero-row2{
+  display:flex;justify-content:space-between;align-items:flex-end;
+  margin-top:14px;padding-top:14px;border-top:1px solid rgba(245,158,11,.2);
+}
+.hero-row2 .hs{font-size:10px;letter-spacing:1.5px;text-transform:uppercase;color:var(--muted);margin-bottom:3px}
+.hero-row2 .hv{font-size:16px;font-weight:600;color:#f8fafc}
+.hero-row2 .hx{font-size:11px;color:var(--faint);margin-top:2px}
+
+/* ── Metric grid ── */
+.metrics2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
+.metric{background:var(--bg2);border:1px solid var(--border);border-radius:12px;padding:13px 14px}
+.ml{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:1.3px;margin-bottom:5px}
+.mv{font-size:17px;font-weight:600;line-height:1.2}
+.ms{font-size:11px;color:var(--faint);margin-top:3px}
+
+/* ── Bordro rows ── */
+.brow{
+  display:flex;justify-content:space-between;align-items:center;
+  padding:9px 0;border-bottom:1px solid var(--border);font-size:13px;
+}
+.brow:last-of-type{border-bottom:none}
+.brow.dim{opacity:.6}
+.brow.dim .bl,.brow.dim .bval{font-size:12px}
+.bl{color:var(--muted);padding-right:8px;line-height:1.3}
+.bval{text-align:right;white-space:nowrap;font-weight:500}
+.bv-pos{color:var(--green)}
+.bv-neg{color:var(--red)}
+.bv-dim{color:var(--faint)}
+.bnet-row{
+  display:flex;justify-content:space-between;align-items:center;
+  margin-top:12px;padding-top:12px;
+  border-top:1.5px solid var(--border2);font-size:17px;font-weight:700;
+}
+
+/* ── Dilim table ── */
+.dilim-table{width:100%;border-collapse:collapse;font-size:12px}
+.dilim-table th{
+  font-size:10px;letter-spacing:1.5px;text-transform:uppercase;
+  color:var(--faint);padding:6px 6px;text-align:left;border-bottom:1px solid var(--border);
+}
+.dilim-table td{padding:7px 6px;border-bottom:1px solid var(--border);color:var(--muted)}
+.dilim-table tr:last-child td{border-bottom:none}
+.dilim-table td.ar{color:var(--text);font-weight:600}
+.dilim-table .dil-oran{color:var(--amber);font-weight:700}
+.dilim-table .dil-vergi{color:var(--red)}
+
+/* ── Kumul / isv bar ── */
+.info-bar{background:var(--bg3);border-radius:10px;padding:12px 14px;margin-top:8px}
+.info-bar-row{display:flex;justify-content:space-between;font-size:13px;padding:4px 0}
+.info-bar-total{
+  display:flex;justify-content:space-between;font-size:14px;font-weight:700;
+  margin-top:8px;padding-top:8px;border-top:1px solid var(--border2);
+}
+
+/* ── Compare scrollable ── */
+.compare-scroll{
+  display:flex;gap:10px;overflow-x:auto;
+  padding-bottom:8px;margin:-4px -4px 4px;padding:4px;
+  scrollbar-width:none;
+}
+.compare-scroll::-webkit-scrollbar{display:none}
+.bcol{
+  background:var(--bg2);border:1px solid var(--border);
+  border-radius:14px;padding:14px;min-width:200px;flex:0 0 200px;
+}
+.bcol.col-15{border-color:var(--blue-br)}
+.bcol.col-all{border-color:var(--amber-br)}
+.bcol-title{font-size:10px;text-transform:uppercase;letter-spacing:1.5px;color:var(--muted);margin-bottom:10px}
+.bcol.col-15 .bcol-title{color:var(--blue)}
+.bcol.col-all .bcol-title{color:var(--amber)}
+
+/* ── Diff cols ── */
+.diff-col{background:var(--bg2);border:1px solid var(--border);border-radius:14px;padding:14px;margin-bottom:10px}
+.diff-col-title{font-size:10px;text-transform:uppercase;letter-spacing:1.5px;margin-bottom:9px}
+.drow{display:flex;justify-content:space-between;padding:5px 0;font-size:13px}
+.dl{color:var(--muted)}
+.dtot{display:flex;justify-content:space-between;margin-top:8px;padding-top:8px;border-top:1px solid var(--border2);font-size:14px;font-weight:600}
+.defektif{display:flex;justify-content:space-between;padding:3px 0;font-size:11px;color:var(--faint)}
+
+/* ── Info strip ── */
+.info3{
+  display:grid;grid-template-columns:repeat(3,1fr);gap:8px;
+  background:var(--bg2);border:1px solid var(--border);
+  border-radius:12px;padding:13px;margin-bottom:12px;
+}
+.il{font-size:10px;text-transform:uppercase;letter-spacing:1px;color:var(--faint);margin-bottom:3px}
+.iv{font-size:12px;font-weight:500}
+
+/* ── Badge ── */
+.badge{display:inline-block;font-size:10px;font-weight:600;padding:2px 7px;border-radius:6px;margin-left:4px;vertical-align:middle;letter-spacing:0}
+.badge-15{background:var(--blue-bg);color:var(--blue);border:1px solid var(--blue-br)}
+.badge-2{background:var(--amber-bg);color:var(--amber);border:1px solid var(--amber-br)}
+
+/* ── Note ── */
+.note{font-size:11px;color:var(--faint);line-height:1.7;padding:4px 2px;margin-bottom:8px}
+
+/* ── Accordion ── */
+.acc-header{
+  display:flex;justify-content:space-between;align-items:center;
+  cursor:pointer;padding:3px 0;user-select:none;
+  -webkit-tap-highlight-color:transparent;
+}
+.acc-header:active{opacity:.7}
+.acc-arrow{transition:transform .2s;color:var(--faint);font-size:16px}
+.acc-header.open .acc-arrow{transform:rotate(180deg)}
+.acc-body{display:none;padding-top:10px}
+.acc-body.open{display:block;animation:fadeUp .2s ease}
+
+/* ── Net Maaş box (FM tab) ── */
+.net-total-box{
+  background:var(--bg3);border:1.5px solid var(--green-br);
+  border-radius:12px;padding:14px;
+  display:flex;justify-content:space-between;align-items:center;
+  margin-top:6px;font-size:15px;font-weight:700;
+}
+
+.hidden{display:none!important}
+</style>
+</head>
+<body>
+
+<!-- ── Fixed Top Header ── -->
+<header class="app-header">
+  <div class="app-logo">₺</div>
+  <div>
+    <div class="app-title">Bordro &amp; Fazla Mesai</div>
+    <div class="app-sub">2026 · SGK · GV Dilimleri · İş Kanunu</div>
+  </div>
+</header>
+
+<!-- ── Content ── -->
+<main class="content">
+
+  <!-- ════ TAB 1 — ÇALIŞAN BORDROSU ════ -->
+  <div id="tab-bordro" class="tab-panel active">
+
+    <div class="card">
+      <div class="section-head" style="margin-top:0;padding-top:0;border-top:none">Hesaplama Yönü</div>
+      <div class="toggle-group">
+        <button class="toggle-btn active" id="btn-brut">Brütten → Nete</button>
+        <button class="toggle-btn" id="btn-net">Netten → Brüte</button>
+      </div>
+
+      <div class="field">
+        <label>Şirket / İşveren Adı</label>
+        <input type="text" id="bSirket" placeholder="MİHENK Kesici Takımlar Ltd. Şti."/>
+      </div>
+      <div class="field">
+        <label>Çalışan Adı Soyadı</label>
+        <input type="text" id="bCalisanAd" placeholder="Ahmet Yılmaz"/>
+      </div>
+      <div class="field">
+        <label id="maasLabel">Brüt Maaş (TL)</label>
+        <input type="number" id="bMaas" placeholder="70724" min="33030" step="100" inputmode="numeric"/>
+      </div>
+      <div class="field">
+        <label>Ay</label>
+        <select id="bAy"></select>
+      </div>
+      <div class="field">
+        <label>Kümülatif Matrah (Opsiyonel)</label>
+        <input type="number" id="bKumul" placeholder="Önceki aylar matrahı" min="0" inputmode="numeric"/>
+      </div>
+
+      <div class="section-head">Yan Haklar (Opsiyonel)</div>
+      <div class="field">
+        <label>Yemek Yardımı (TL/Gün)</label>
+        <input type="number" id="bYemek" placeholder="maks. 300 TL/gün" min="0" step="10" inputmode="numeric"/>
+      </div>
+      <div class="field">
+        <label>Yol Yardımı (TL/Gün)</label>
+        <input type="number" id="bYol" placeholder="maks. 158 TL/gün" min="0" step="5" inputmode="numeric"/>
+      </div>
+      <div class="field">
+        <label>Çalışılan Gün</label>
+        <input type="number" id="bGun" placeholder="22" min="1" max="31" value="22" inputmode="numeric"/>
+      </div>
+
+      <div class="section-head">Seçenekler</div>
+      <label class="check-row">
+        <input type="checkbox" id="bImalat"/>
+        <span>İmalat sektörü — SGK işveren 5 puan teşviki</span>
+      </label>
+      <label class="check-row">
+        <input type="checkbox" id="bEmekli"/>
+        <span>Emekli çalışan — SGDP (işçi %7,5)</span>
+      </label>
+
+      <div id="bErrMsg"></div>
+      <button class="btn" id="btnHesaplaBordro">Bordroyu Hesapla →</button>
+    </div>
+
+    <!-- Sonuçlar -->
+    <div id="bResults" class="hidden">
+
+      <!-- Hero -->
+      <div class="hero">
+        <div class="hero-label" id="bHeroLabel">Net Maaş</div>
+        <div class="hero-val" id="bHeroVal">—</div>
+        <div class="hero-sub" id="bHeroSub">—</div>
+        <div class="hero-row2">
+          <div>
+            <div class="hs">İşveren Toplam Maliyet</div>
+            <div class="hv" id="bIsvMaliyet">—</div>
+            <div class="hx" id="bIsvAlt">—</div>
+          </div>
+          <div style="text-align:right">
+            <div class="hs">Aktif GV Dilimi</div>
+            <div class="hv" id="bHeroDilim" style="color:var(--amber)">—</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 2x2 Metric grid -->
+      <div class="metrics2">
+        <div class="metric">
+          <div class="ml">Brüt Maaş</div>
+          <div class="mv" id="bMBrut" style="color:var(--green)">—</div>
+          <div class="ms">Vergi öncesi</div>
+        </div>
+        <div class="metric">
+          <div class="ml">SGK Kesintisi</div>
+          <div class="mv" id="bMSgk" style="color:var(--red)">—</div>
+          <div class="ms" id="bMSgkSub">İşçi payı %15</div>
+        </div>
+        <div class="metric">
+          <div class="ml">Gelir Vergisi</div>
+          <div class="mv" id="bMGv" style="color:var(--red)">—</div>
+          <div class="ms" id="bMGvDilim">—</div>
+        </div>
+        <div class="metric">
+          <div class="ml">Damga Vergisi</div>
+          <div class="mv" id="bMDv" style="color:var(--red)">—</div>
+          <div class="ms">‰7,59</div>
+        </div>
+      </div>
+
+      <!-- Bordro detayı (accordion) -->
+      <div class="card">
+        <div class="acc-header" id="accBordro">
+          <span style="font-size:13px;font-weight:600;color:var(--text)">Aylık Bordro Detayı</span>
+          <span class="acc-arrow">▾</span>
+        </div>
+        <div class="acc-body" id="accBordroBody">
+          <div id="bBordroDetail"></div>
+          <div class="section-head">Yan Hak İstisnaları</div>
+          <div id="bYanHakDetail"></div>
+        </div>
+      </div>
+
+      <!-- Vergi dilimi (accordion) -->
+      <div class="card">
+        <div class="acc-header" id="accDilim">
+          <span style="font-size:13px;font-weight:600;color:var(--text)">GV Dilim Dökümü</span>
+          <span class="acc-arrow">▾</span>
+        </div>
+        <div class="acc-body" id="accDilimBody">
+          <div style="overflow-x:auto">
+            <table class="dilim-table">
+              <thead><tr><th>Dilim</th><th>Aralık</th><th>Bu Ay</th><th>Vergi</th></tr></thead>
+              <tbody id="bDilimTbody"></tbody>
+            </table>
+          </div>
+          <div class="section-head">Kümülatif Durum</div>
+          <div id="bKumulDetail"></div>
+          <div class="section-head">İşveren Maliyeti</div>
+          <div id="bIsvDetail"></div>
+        </div>
+      </div>
+
+      <div class="note" id="bNoteText"></div>
+
+      <button class="btn-pdf" id="btnPdfIndir">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+        Bordro Slip'ini PDF İndir
+      </button>
+    </div>
+
+  </div><!-- /tab-bordro -->
+
+  <!-- ════ TAB 2 — FAZLA MESAİ ════ -->
+  <div id="tab-fm" class="tab-panel">
+
+    <div class="card">
+      <div class="section-head" style="margin-top:0;padding-top:0;border-top:none">Çalışan Bilgileri</div>
+      <div class="field">
+        <label>Aylık Net Maaş (TL)</label>
+        <input type="number" id="netMaas" placeholder="52500" min="28076" step="100" inputmode="numeric"/>
+      </div>
+      <div class="field">
+        <label>Ay</label>
+        <select id="aySelect"></select>
+      </div>
+
+      <div class="section-head">Fazla Mesai Kalemleri</div>
+      <div class="field">
+        <label>Normal / Hafta sonu <span class="badge badge-15">×1,5</span></label>
+        <input type="number" id="fmSaat15" placeholder="0 saat" min="0" max="270" step="0.5" inputmode="decimal"/>
+      </div>
+      <div class="field">
+        <label>Resmi tatil <span class="badge badge-2">×2,0</span></label>
+        <input type="number" id="fmSaat2" placeholder="0 saat" min="0" max="270" step="0.5" inputmode="decimal"/>
+      </div>
+
+      <div id="errMsg"></div>
+      <button class="btn" id="btnHesaplaFM">Hesapla →</button>
+    </div>
+
+    <!-- FM Sonuçlar -->
+    <div id="fmResults" class="hidden">
+
+      <div class="hero">
+        <div class="hero-label">Net Toplam Fazla Mesai</div>
+        <div class="hero-val" id="rNetToplam" style="color:var(--amber2)">—</div>
+        <div class="hero-sub" id="rHeroSub">—</div>
+        <div class="hero-row2">
+          <div>
+            <div class="hs">Normal Brüt Maaş</div>
+            <div class="hv" id="rBrutHero">—</div>
+            <div class="hx" id="rDilimHero">—</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="metrics2">
+        <div class="metric">
+          <div class="ml">Normal Mesai <span class="badge badge-15">×1,5</span></div>
+          <div class="mv" id="rNet15" style="color:var(--blue)">—</div>
+          <div class="ms" id="rSaat15Info">—</div>
+        </div>
+        <div class="metric">
+          <div class="ml">Tatil Mesaisi <span class="badge badge-2">×2,0</span></div>
+          <div class="mv" id="rNet2" style="color:var(--amber)">—</div>
+          <div class="ms" id="rSaat2Info">—</div>
+        </div>
+        <div class="metric">
+          <div class="ml">FM Brüt Toplam</div>
+          <div class="mv" id="rFmBrutToplam" style="color:var(--green)">—</div>
+          <div class="ms" id="rEfektif">—</div>
+        </div>
+        <div class="metric">
+          <div class="ml">Saatlik Brüt</div>
+          <div class="mv" id="rSaatlik">—</div>
+          <div class="ms">225 saat/ay</div>
+        </div>
+      </div>
+
+      <!-- Bordro karşılaştırma — yatay kaydırmalı -->
+      <div class="card">
+        <div style="font-size:12px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:1.5px;margin-bottom:10px">
+          Bordro Karşılaştırması <span style="font-size:10px;color:var(--faint)">← kaydır →</span>
+        </div>
+        <div class="compare-scroll">
+          <div class="bcol">
+            <div class="bcol-title">Normal Bordro</div>
+            <div id="bNormal"></div>
+          </div>
+          <div class="bcol col-15">
+            <div class="bcol-title">+ Normal / Hafta Sonu</div>
+            <div id="bFm15"></div>
+          </div>
+          <div class="bcol col-all">
+            <div class="bcol-title">+ Tüm Fazla Mesai</div>
+            <div id="bFmAll"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Fark analizi -->
+      <div class="card">
+        <div style="font-size:12px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:1.5px;margin-bottom:12px">Fark Analizi</div>
+        <div class="diff-col" style="background:transparent;border:1px solid var(--blue-br);margin-bottom:10px">
+          <div class="diff-col-title" style="color:var(--blue)">Normal / Hafta sonu <span class="badge badge-15">×1,5</span></div>
+          <div id="fark15Rows"></div>
+        </div>
+        <div class="diff-col" style="background:transparent;border:1px solid var(--amber-br)">
+          <div class="diff-col-title" style="color:var(--amber)">Resmi tatil <span class="badge badge-2">×2,0</span></div>
+          <div id="fark2Rows"></div>
+        </div>
+        <div class="net-total-box">
+          <span>Net toplam fazla mesai</span>
+          <span id="rFarkToplam" style="color:var(--green)">—</span>
+        </div>
+      </div>
+
+      <div class="info3">
+        <div><div class="il">Kümülatif (önceki)</div><div class="iv" id="iCumPrev">—</div></div>
+        <div><div class="il">Kümülatif (ay dahil)</div><div class="iv" id="iCumCur">—</div></div>
+        <div><div class="il">GV Dilimi</div><div class="iv" id="iDilim" style="color:var(--amber)">—</div></div>
+      </div>
+
+      <div class="note" id="fmNoteText"></div>
+    </div>
+
+  </div><!-- /tab-fm -->
+
+</main>
+
+<!-- ── Bottom Navigation ── -->
+<nav class="bottom-nav">
+  <button class="nav-btn active" id="navBtnBordro">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+      <rect x="3" y="3" width="18" height="18" rx="2"/><line x1="3" y1="9" x2="21" y2="9"/>
+      <line x1="9" y1="21" x2="9" y2="9"/>
+    </svg>
+    <span>Bordro</span>
+  </button>
+  <button class="nav-btn" id="navBtnFm">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+      <circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>
+    </svg>
+    <span>Fazla Mesai</span>
+  </button>
+</nav>
+
+<script>
+// ─── PWA: Manifest & Service Worker ───────────────────────────────────────
+(function(){
+  const manifest={name:"Bordro & Fazla Mesai",short_name:"Bordro",description:"2026 bordro ve fazla mesai hesaplama",start_url:".",display:"standalone",background_color:"#0f172a",theme_color:"#0f172a",orientation:"portrait",icons:[{src:"data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'><rect width='192' height='192' rx='32' fill='%230f172a'/><text x='96' y='130' font-size='110' text-anchor='middle' fill='%23f59e0b' font-family='system-ui'>₺</text></svg>",sizes:"192x192",type:"image/svg+xml"},{src:"data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'><rect width='512' height='512' rx='80' fill='%230f172a'/><text x='256' y='360' font-size='300' text-anchor='middle' fill='%23f59e0b' font-family='system-ui'>₺</text></svg>",sizes:"512x512",type:"image/svg+xml"}]};
+  const blob=new Blob([JSON.stringify(manifest)],{type:"application/json"});
+  const url=URL.createObjectURL(blob);
+  const link=document.createElement("link");link.rel="manifest";link.href=url;
+  document.head.appendChild(link);
+  // Apple touch icon
+  const icon=document.createElement("link");icon.rel="apple-touch-icon";
+  icon.href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'><rect width='180' height='180' rx='40' fill='%230f172a'/><text x='90' y='125' font-size='100' text-anchor='middle' fill='%23f59e0b' font-family='system-ui'>₺</text></svg>";
+  document.head.appendChild(icon);
+})();
+
+if('serviceWorker' in navigator){
+  const swCode=`
+    const CACHE='bordro-v1';
+    const OFFLINE=[self.location.href,'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js'];
+    self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(OFFLINE)).catch(()=>{})));
+    self.addEventListener('fetch',e=>e.respondWith(caches.match(e.request).then(r=>r||fetch(e.request).then(res=>{const clone=res.clone();caches.open(CACHE).then(c=>c.put(e.request,clone));return res;}).catch(()=>new Response('',{status:503})))));
+  `;
+  const blob=new Blob([swCode],{type:'application/javascript'});
+  navigator.serviceWorker.register(URL.createObjectURL(blob)).catch(()=>{});
+}
+
+// ─── Sabitler ─────────────────────────────────────────────────────────────
+const AYLAR=["Ocak","Şubat","Mart","Nisan","Mayıs","Haziran","Temmuz","Ağustos","Eylül","Ekim","Kasım","Aralık"];
+const GV_ISTISNA={1:4211.33,2:4211.33,3:4211.33,4:4211.33,5:4211.33,6:4211.33,7:4537.75,8:5615.10,9:5615.10,10:5615.10,11:5615.10,12:5615.10};
+const BRACKETS=[
+  {max:190000,  rate:0.15,lbl:"%15",range:"0 – 190.000 TL"},
+  {max:400000,  rate:0.20,lbl:"%20",range:"190.001 – 400.000 TL"},
+  {max:1500000, rate:0.27,lbl:"%27",range:"400.001 – 1.500.000 TL"},
+  {max:5300000, rate:0.35,lbl:"%35",range:"1.500.001 – 5.300.000 TL"},
+  {max:1e15,    rate:0.40,lbl:"%40",range:"5.300.001 TL ve üzeri"},
+];
+const YEMEK_IST=300,YOL_GV_IST=158,SGK_TAVAN=297270;
+const DV_ORAN=0.00759,DV_ISTISNA=250.70;
+const ISV_NORMAL=0.2475,ISV_IMALAT=0.1975;
+const SGK_NORMAL=0.15,SGK_EMEKLI=0.075;
+
+let calcMode="brut";
+let _lastBordro=null;
+
+const fmt=n=>n.toLocaleString("tr-TR",{minimumFractionDigits:2,maximumFractionDigits:2});
+const fmtD=n=>(n>=0?"+":"")+fmt(n)+" TL";
+const $=id=>document.getElementById(id);
+
+// Ay select doldur
+function fillAy(id){
+  const el=$(id),cm=new Date().getMonth()+1;
+  AYLAR.forEach((a,i)=>{const o=document.createElement("option");o.value=i+1;o.textContent=a;if(i+1===cm)o.selected=true;el.appendChild(o);});
+}
+fillAy("bAy"); fillAy("aySelect");
+
+// Tab geçişi
+function switchTab(name){
+  document.querySelectorAll(".tab-panel").forEach(p=>p.classList.remove("active"));
+  $("tab-"+name).classList.add("active");
+  [$("navBtnBordro"),$("navBtnFm")].forEach(b=>b.classList.remove("active"));
+  $(name==="bordro"?"navBtnBordro":"navBtnFm").classList.add("active");
+  window.scrollTo({top:0,behavior:"smooth"});
+}
+
+// Accordion toggle
+function accToggle(headerId,bodyId){
+  const h=$(headerId),b=$(bodyId);
+  h.classList.toggle("open");
+  b.classList.toggle("open");
+  b.style.display=b.classList.contains("open")?"block":"none";
+}
+
+// Mode toggle
+function setMode(m){
+  calcMode=m;
+  $("btn-brut").classList.toggle("active",m==="brut");
+  $("btn-net").classList.toggle("active",m==="net");
+  $("maasLabel").textContent=m==="brut"?"Brüt Maaş (TL)":"Net Maaş (TL)";
+  $("bMaas").placeholder=m==="brut"?"70724":"52500";
+}
+
+// ─── Hesap çekirdeği ──────────────────────────────────────────────────────
+function calcGV(cp,cc){
+  let gv=0,lo=cp;
+  for(const b of BRACKETS){
+    if(lo>=b.max) continue;
+    const chunk=Math.min(cc,b.max)-lo;
+    if(chunk<=0) break;
+    gv+=chunk*b.rate;
+    lo=Math.min(cc,b.max);
+    if(cc<=b.max) break;
+  }
+  return gv;
+}
+function activeLbl(cc){for(const b of BRACKETS){if(cc<=b.max)return b.lbl;}return "%40";}
+function bordro(brut,m,isEmekli=false,cumOverride=null){
+  const sgkOran=isEmekli?SGK_EMEKLI:SGK_NORMAL;
+  const sgk=Math.min(brut,SGK_TAVAN)*sgkOran;
+  const mat=brut-sgk;
+  const cp=cumOverride!==null?cumOverride:mat*(m-1);
+  const cc=cp+mat;
+  const gvB=calcGV(cp,cc);
+  const ist=GV_ISTISNA[m]||4211.33;
+  const gvN=Math.max(0,gvB-ist);
+  const dv=Math.max(0,brut*DV_ORAN-DV_ISTISNA);
+  return{brut,sgk,mat,cp,cc,gvB,ist,gvN,dv,net:brut-sgk-gvN-dv};
+}
+function dilimBreakdown(cp,cc){
+  const rows=[];let lo=cp;
+  for(const b of BRACKETS){
+    if(lo>=b.max){rows.push({...b,pay:0,vergi:0});continue;}
+    const chunk=Math.min(cc,b.max)-lo;
+    if(chunk<=0){rows.push({...b,pay:0,vergi:0});break;}
+    rows.push({...b,pay:chunk,vergi:chunk*b.rate});
+    lo=Math.min(cc,b.max);if(cc<=b.max)break;
+  }
+  return rows;
+}
+function netToBrut(target,m,isEmekli=false,cum=null){
+  let lo=33030,hi=3000000;
+  for(let i=0;i<120;i++){
+    const mid=(lo+hi)/2;
+    const {net}=bordro(mid,m,isEmekli,cum);
+    if(Math.abs(net-target)<0.005)return mid;
+    net<target?lo=mid:hi=mid;
+  }
+  return(lo+hi)/2;
+}
+
+// ─── TAB 1: BORDRO ────────────────────────────────────────────────────────
+function hesaplaBordro(){
+  const err=$("bErrMsg");err.innerHTML="";
+  const maasVal=parseFloat($("bMaas").value);
+  const m=parseInt($("bAy").value);
+  const isEmekli=$("bEmekli").checked;
+  const isImalat=$("bImalat").checked;
+  const yemekGun=parseFloat($("bYemek").value)||0;
+  const yolGun=parseFloat($("bYol").value)||0;
+  const gun=parseInt($("bGun").value)||22;
+  const cumRaw=$("bKumul").value;
+  const cum=cumRaw?parseFloat(cumRaw):null;
+
+  if(!maasVal||maasVal<=0){err.innerHTML='<div class="err">⚠ Geçerli bir maaş tutarı girin.</div>';return;}
+  if(calcMode==="brut"&&maasVal<33030){err.innerHTML='<div class="err">⚠ Brüt maaş asgari ücretten düşük olamaz (min. 33.030 TL).</div>';return;}
+  if(calcMode==="net"&&maasVal<28075){err.innerHTML='<div class="err">⚠ Net maaş asgari ücretten düşük olamaz (min. 28.075,50 TL).</div>';return;}
+
+  const brut=calcMode==="brut"?maasVal:netToBrut(maasVal,m,isEmekli,cum);
+  const d=bordro(brut,m,isEmekli,cum);
+  const isvSGK=Math.min(brut,SGK_TAVAN)*(isImalat?ISV_IMALAT:ISV_NORMAL);
+  const isvToplam=brut+isvSGK;
+  const yemekAylik=yemekGun*gun;
+  const yemekIstisna=Math.min(yemekAylik,YEMEK_IST*gun);
+  const yemekVergi=Math.max(0,yemekAylik-yemekIstisna);
+  const yolAylik=yolGun*gun;
+  const yolGvIst=Math.min(yolAylik,YOL_GV_IST*gun);
+  const yolVergi=Math.max(0,yolAylik-yolGvIst);
+  const dilimler=dilimBreakdown(d.cp,d.cc);
+
+  // Hero
+  $("bHeroLabel").textContent=calcMode==="brut"?"Net Maaş":"Brüt Maaş";
+  $("bHeroVal").textContent=fmt(d.net)+" TL";
+  $("bHeroSub").textContent=(calcMode==="brut"?"Brüt: "+fmt(brut)+" TL":"Net: "+fmt(d.net)+" TL")+" · "+AYLAR[m-1]+(isEmekli?" · SGDP":"");
+  $("bIsvMaliyet").textContent=fmt(isvToplam)+" TL";
+  $("bIsvAlt").textContent=(isImalat?"İmalat teşvikli":"Teşviksiz")+(isEmekli?" · SGDP":"");
+  $("bHeroDilim").textContent=activeLbl(d.cc);
+
+  // Metrics
+  $("bMBrut").textContent=fmt(brut)+" TL";
+  $("bMSgk").textContent=fmt(d.sgk)+" TL";
+  $("bMSgkSub").textContent=isEmekli?"SGDP %7,5":"İşçi payı %15";
+  $("bMGv").textContent=fmt(d.gvN)+" TL";
+  $("bMGvDilim").textContent="Dilim: "+activeLbl(d.cc);
+  $("bMDv").textContent=fmt(d.dv)+" TL";
+
+  // Bordro detayı
+  const tavan=Math.min(brut,SGK_TAVAN);
+  $("bBordroDetail").innerHTML=`
+    <div class="brow"><span class="bl">Brüt Maaş</span><span class="bval bv-pos">${fmt(brut)} TL</span></div>
+    <div class="brow"><span class="bl">SGK İşçi Payı (${isEmekli?"%7,5 SGDP":"%15"})</span><span class="bval bv-neg">−${fmt(d.sgk)} TL</span></div>
+    <div class="brow dim"><span class="bl">↳ MYÖ (${isEmekli?"%5,5":"%9"})</span><span class="bval bv-dim">${fmt(tavan*(isEmekli?.055:.09))} TL</span></div>
+    <div class="brow dim"><span class="bl">↳ GSS (${isEmekli?"%0":"%5"})</span><span class="bval bv-dim">${fmt(tavan*(isEmekli?0:.05))} TL</span></div>
+    <div class="brow dim"><span class="bl">↳ İşsizlik (%1)</span><span class="bval bv-dim">${fmt(tavan*0.01)} TL</span></div>
+    <div class="brow dim"><span class="bl">GV Matrahı</span><span class="bval bv-dim">${fmt(d.mat)} TL</span></div>
+    <div class="brow"><span class="bl">Gelir Vergisi (brüt)</span><span class="bval bv-neg">−${fmt(d.gvB)} TL</span></div>
+    <div class="brow dim"><span class="bl">AGİ İstisnası (${AYLAR[m-1]})</span><span class="bval bv-dim">+${fmt(d.ist)} TL</span></div>
+    <div class="brow"><span class="bl">Gelir Vergisi (net)</span><span class="bval bv-neg">−${fmt(d.gvN)} TL</span></div>
+    <div class="brow"><span class="bl">Damga Vergisi (‰7,59)</span><span class="bval bv-neg">−${fmt(d.dv)} TL</span></div>
+    <div class="bnet-row"><span>NET MAAŞ</span><span style="color:var(--amber)">${fmt(d.net)} TL</span></div>`;
+
+  let yanHtml="";
+  if(yemekAylik>0){yanHtml+=`<div class="brow"><span class="bl">Yemek yardımı</span><span class="bval bv-dim">${fmt(yemekAylik)} TL</span></div><div class="brow dim"><span class="bl">↳ SGK+GV istisnası</span><span class="bval bv-pos">−${fmt(yemekIstisna)} TL</span></div>`;if(yemekVergi>0)yanHtml+=`<div class="brow dim"><span class="bl">↳ İstisna üzeri matrah</span><span style="color:var(--red);font-size:12px">+${fmt(yemekVergi)} TL</span></div>`;}
+  if(yolAylik>0){yanHtml+=`<div class="brow"><span class="bl">Yol yardımı</span><span class="bval bv-dim">${fmt(yolAylik)} TL</span></div><div class="brow dim"><span class="bl">↳ GV istisnası</span><span class="bval bv-pos">−${fmt(yolGvIst)} TL</span></div>`;if(yolVergi>0)yanHtml+=`<div class="brow dim"><span class="bl">↳ İstisna üzeri matrah</span><span style="color:var(--red);font-size:12px">+${fmt(yolVergi)} TL</span></div>`;}
+  if(!yanHtml)yanHtml='<div style="font-size:12px;color:var(--faint);padding:6px 0">Yan hak girilmedi.</div>';
+  $("bYanHakDetail").innerHTML=yanHtml;
+
+  // Dilim tablosu
+  let tbody="";
+  for(const r of dilimler){
+    if(r.pay<=0){tbody+=`<tr><td class="dil-oran">${r.lbl}</td><td class="bv-dim" style="font-size:11px">${r.range}</td><td class="bv-dim">—</td><td class="bv-dim">—</td></tr>`;continue;}
+    tbody+=`<tr><td class="dil-oran ar">${r.lbl}</td><td class="ar" style="font-size:11px">${r.range}</td><td class="ar">${fmt(r.pay)} TL</td><td class="dil-vergi ar">${fmt(r.vergi)} TL</td></tr>`;
+  }
+  $("bDilimTbody").innerHTML=tbody;
+
+  // Kümülatif
+  let kumHtml=`<div class="brow"><span class="bl">Önceki aylar kümülatif</span><span class="bval">${fmt(d.cp)} TL</span></div><div class="brow"><span class="bl">${AYLAR[m-1]} dahil kümülatif</span><span class="bval">${fmt(d.cc)} TL</span></div>`;
+  if(d.cc<190000){const kTL=190000-d.cc,kAy=Math.ceil(kTL/d.mat);kumHtml+=`<div class="brow dim"><span class="bl">%20 dilimine kalan</span><span style="color:var(--amber)">${fmt(kTL)} TL ≈ ${kAy} ay</span></div>`;}
+  else if(d.cc<400000){const kTL=400000-d.cc,kAy=Math.ceil(kTL/d.mat);kumHtml+=`<div class="brow dim"><span class="bl">%27 dilimine kalan</span><span style="color:var(--amber)">${fmt(kTL)} TL ≈ ${kAy} ay</span></div>`;}
+  $("bKumulDetail").innerHTML=kumHtml;
+
+  const isvPct=isImalat?"19,75":"24,75";
+  $("bIsvDetail").innerHTML=`<div class="info-bar"><div class="info-bar-row"><span style="color:var(--muted)">Brüt maaş</span><span>${fmt(brut)} TL</span></div><div class="info-bar-row"><span style="color:var(--muted)">SGK işveren (%${isvPct}${isImalat?" · 5 puan teşvik":""})</span><span style="color:var(--red)">+${fmt(isvSGK)} TL</span></div><div class="info-bar-total"><span>Toplam maliyet</span><span style="color:var(--amber)">${fmt(isvToplam)} TL</span></div></div>`;
+
+  $("bNoteText").textContent=`* ${cum!==null?"Manuel kümülatif matrah kullanıldı.":AYLAR[m-1]+" öncesi "+(m-1)+" ayın aynı maaşla çalışıldığı varsayıldı."} SGK tavan: 297.270 TL. Yemek: ${YEMEK_IST} TL/gün (SGK+GV). Yol: ${YOL_GV_IST} TL/gün (GV). İşveren SGK: normal %24,75, imalat %19,75. 2026 CottGroup.`;
+
+  $("bResults").classList.remove("hidden");
+  $("bResults").scrollIntoView({behavior:"smooth",block:"start"});
+
+  _lastBordro={sirket:$("bSirket").value||"—",calisan:$("bCalisanAd").value||"—",ay:m,brut,d,isEmekli,isImalat,yemekAylik,yemekIstisna,yemekVergi,yolAylik,yolGvIst,yolVergi,gun,isvSGK,isvToplam};
+}
+
+// ─── PDF ──────────────────────────────────────────────────────────────────
+function pdfIndir(){
+  if(!_lastBordro){alert("Önce bordroyu hesaplayın.");return;}
+  const{jsPDF}=window.jspdf;
+  const doc=new jsPDF({orientation:"portrait",unit:"mm",format:"a4"});
+  const{sirket,calisan,ay,brut,d,isEmekli,yemekAylik,yemekIstisna,yolAylik,yolGvIst,gun,isvSGK,isvToplam}=_lastBordro;
+  const isImalat=_lastBordro.isImalat;
+  const W=210,M=18,CW=W-M*2;let Y=18;
+  const CA=[15,23,42],CAm=[245,158,11],CT=[30,41,59],CMu=[100,116,139],CN=[185,28,28],CP=[21,128,61],CL=[226,232,240],CS=[248,250,252];
+  doc.setFillColor(...CA);doc.rect(0,0,W,28,"F");
+  doc.setFontSize(13);doc.setFont("helvetica","bold");doc.setTextColor(...CAm);
+  doc.text(sirket.length>50?sirket.substring(0,50)+"…":sirket,M,11);
+  doc.setFontSize(8);doc.setFont("helvetica","normal");doc.setTextColor(148,163,184);
+  doc.text("MAAS BORDROSU — 2026",M,19);
+  doc.setFont("helvetica","bold");doc.setFontSize(11);doc.setTextColor(...CAm);
+  doc.text(AYLAR[ay-1].toUpperCase()+" 2026",W-M,11,{align:"right"});
+  doc.setFont("helvetica","normal");doc.setFontSize(8);doc.setTextColor(148,163,184);
+  doc.text("DONEM",W-M,19,{align:"right"});
+  Y=36;
+  doc.setFillColor(...CS);doc.rect(M,Y,CW,14,"F");
+  doc.setFontSize(8);doc.setFont("helvetica","normal");doc.setTextColor(...CMu);
+  doc.text("CALISAN",M+4,Y+5);doc.text("CALISILAN GUN",M+140,Y+5);
+  doc.setFontSize(10);doc.setFont("helvetica","bold");doc.setTextColor(...CT);
+  doc.text(calisan.length>40?calisan.substring(0,40)+"…":calisan,M+4,Y+11);
+  doc.setFont("helvetica","normal");doc.setFontSize(9);doc.setTextColor(...CMu);
+  doc.text(String(gun)+" gun",M+140,Y+11);
+  Y+=22;
+  let ri=0;
+  function row(label,val,vc,bold,dim){
+    if(ri%2===0){doc.setFillColor(...CS);doc.rect(M,Y-4,CW,7.5,"F");}
+    doc.setFontSize(dim?8:9);doc.setFont("helvetica",bold?"bold":"normal");
+    if(dim){doc.setTextColor(148,163,184);}else{doc.setTextColor(71,85,105);}
+    doc.text(label,M+3,Y+1.5);
+    if(vc){doc.setTextColor(vc[0],vc[1],vc[2]);}else{doc.setTextColor(...CT);}
+    doc.text(val,M+CW-3,Y+1.5,{align:"right"});
+    Y+=7.5;ri++;
+  }
+  function sep(t){Y+=2;doc.setFillColor(...CA);doc.rect(M,Y,CW,6.5,"F");doc.setFontSize(7.5);doc.setFont("helvetica","bold");doc.setTextColor(...CAm);doc.text(t,M+3,Y+4.5);Y+=8.5;ri=0;}
+  sep("KAZANCLAR");
+  row("Brut Maas",fmt(brut)+" TL",CP,true);
+  if(yemekAylik>0)row("Yemek Yardimi ("+gun+" gun)",fmt(yemekAylik)+" TL",null);
+  if(yolAylik>0)row("Yol Yardimi ("+gun+" gun)",fmt(yolAylik)+" TL",null);
+  sep("KESINTILER");ri=0;
+  const tavan=Math.min(brut,297270);
+  row(isEmekli?"SGK Isci Payi (%7,5 SGDP)":"SGK Isci Payi (%15)","-"+fmt(d.sgk)+" TL",CN);
+  row("  MYO (%"+(isEmekli?"5,5":"9")+")","-"+fmt(tavan*(isEmekli?.055:.09))+" TL",[148,163,184],false,true);
+  if(!isEmekli)row("  GSS (%5)","-"+fmt(tavan*0.05)+" TL",[148,163,184],false,true);
+  row("  Issizlik (%1)","-"+fmt(tavan*0.01)+" TL",[148,163,184],false,true);
+  row("GV Matrahi",fmt(d.mat)+" TL",CMu,false,true);
+  row("Gelir Vergisi (brut)","-"+fmt(d.gvB)+" TL",CN);
+  row("AGI Istisnasi ("+AYLAR[ay-1]+")","+"+fmt(d.ist)+" TL",CP,false,true);
+  row("Gelir Vergisi (net odenen)","-"+fmt(d.gvN)+" TL",CN,true);
+  row("Damga Vergisi (promil 7,59)","-"+fmt(d.dv)+" TL",CN);
+  if(yemekAylik>0||yolAylik>0){sep("YAN HAK ISTISNA BILGISI");ri=0;if(yemekAylik>0)row("Yemek istisna (SGK+GV)","-"+fmt(yemekIstisna)+" TL",CP,false,true);if(yolAylik>0)row("Yol istisna (GV)","-"+fmt(yolGvIst)+" TL",CP,false,true);}
+  Y+=3;
+  doc.setFillColor(...CAm);doc.roundedRect(M,Y,CW,14,2,2,"F");
+  doc.setFontSize(10);doc.setFont("helvetica","bold");doc.setTextColor(15,23,42);
+  doc.text("ELE GECEN NET MAAS",M+5,Y+9);
+  doc.setFontSize(14);doc.text(fmt(d.net)+" TL",M+CW-5,Y+9,{align:"right"});
+  Y+=22;
+  doc.setFontSize(7.5);doc.setFont("helvetica","bold");doc.setTextColor(...CMu);
+  doc.text("GELIR VERGISI DILIM DURUMU",M,Y);
+  doc.text("Kumulatif matrah (ay dahil): "+fmt(d.cc)+" TL  |  Aktif dilim: "+activeLbl(d.cc),M,Y+5);
+  Y+=11;
+  doc.setDrawColor(...CL);doc.setLineWidth(0.4);doc.line(M,Y,M+CW,Y);Y+=5;
+  doc.setFontSize(7);doc.setFont("helvetica","normal");doc.setTextColor(...CMu);
+  doc.text("Bu belge bilgi amaclidir. Duzenleme tarihi: "+new Date().toLocaleDateString("tr-TR")+" | 2026 SGK ve GV parametreleri.",M,Y);
+  doc.text("Sayfa 1/1",W-M,Y,{align:"right"});
+  doc.save((calisan.replace(/\s+/g,"_")||"calisan")+"_"+AYLAR[ay-1]+"_2026_bordro.pdf");
+}
+
+// ─── TAB 2: FAZLA MESAİ ──────────────────────────────────────────────────
+function renderBordroFM(elId,d,nc){
+  $(elId).innerHTML=`
+    <div class="brow"><span class="bl">Brüt</span><span class="bval bv-pos">${fmt(d.brut)} TL</span></div>
+    <div class="brow"><span class="bl">SGK (%15)</span><span class="bval bv-neg">−${fmt(d.sgk)} TL</span></div>
+    <div class="brow dim"><span class="bl">GV matrahı</span><span class="bval bv-dim">${fmt(d.mat)} TL</span></div>
+    <div class="brow"><span class="bl">GV brüt</span><span class="bval bv-neg">−${fmt(d.gvB)} TL</span></div>
+    <div class="brow dim"><span class="bl">AGİ istisnası</span><span class="bval bv-dim">+${fmt(d.ist)} TL</span></div>
+    <div class="brow"><span class="bl">GV net</span><span class="bval bv-neg">−${fmt(d.gvN)} TL</span></div>
+    <div class="brow"><span class="bl">Damga v.</span><span class="bval bv-neg">−${fmt(d.dv)} TL</span></div>
+    <div class="bnet-row"><span>Net maaş</span><span style="color:${nc}">${fmt(d.net)} TL</span></div>`;
+}
+function renderFark(elId,base,target,fmBrut,accent){
+  const diff={brut:target.brut-base.brut,sgk:target.sgk-base.sgk,gv:target.gvN-base.gvN,dv:target.dv-base.dv,net:target.net-base.net};
+  const c=v=>v===0?"var(--muted)":v>0?"var(--green)":"var(--red)";
+  const nc=v=>v===0?"var(--muted)":v<0?"var(--green)":"var(--red)";
+  const ef=fmBrut>0?(diff.net/fmBrut*100).toFixed(1)+"%":"—";
+  $(elId).innerHTML=`
+    <div class="drow"><span class="dl">Brüt fark</span><span style="color:${c(diff.brut)};font-weight:500">${fmtD(diff.brut)}</span></div>
+    <div class="drow"><span class="dl">SGK fark</span><span style="color:${nc(diff.sgk)};font-weight:500">${fmtD(diff.sgk)}</span></div>
+    <div class="drow"><span class="dl">GV fark</span><span style="color:${nc(diff.gv)};font-weight:500">${fmtD(diff.gv)}</span></div>
+    <div class="drow"><span class="dl">DV fark</span><span style="color:${nc(diff.dv)};font-weight:500">${fmtD(diff.dv)}</span></div>
+    <div class="dtot"><span>Net fark</span><span style="color:${accent}">${fmtD(diff.net)}</span></div>
+    <div class="defektif"><span>Net / FM brüt oranı</span><span>${ef}</span></div>`;
+}
+function hesaplaFM(){
+  const err=$("errMsg");err.innerHTML="";
+  const net=parseFloat($("netMaas").value);
+  const s15=parseFloat($("fmSaat15").value)||0;
+  const s2=parseFloat($("fmSaat2").value)||0;
+  const m=parseInt($("aySelect").value);
+  if(!net||net<=0){err.innerHTML='<div class="err">⚠ Geçerli bir net maaş girin.</div>';return;}
+  if(net<28075){err.innerHTML='<div class="err">⚠ Asgari ücretin altında olamaz (min. 28.075,50 TL).</div>';return;}
+  if(s15===0&&s2===0){err.innerHTML='<div class="err">⚠ En az bir fazla mesai türü için saat girin.</div>';return;}
+  if(s15+s2>270){err.innerHTML='<div class="err">⚠ Toplam fazla mesai yıllık 270 saati aşamaz (İş K. md. 41).</div>';return;}
+  const brut=netToBrut(net,m);
+  const sl=brut/225;
+  const fb15=sl*1.5*s15,fb2=sl*2.0*s2,fbT=fb15+fb2;
+  const normal=bordro(brut,m),b15=bordro(brut+fb15,m),bAll=bordro(brut+fbT,m);
+  const n15=b15.net-normal.net,n2=bAll.net-b15.net,nT=bAll.net-normal.net;
+  const ef=fbT>0?(nT/fbT*100).toFixed(1):"—";
+  const dilim=activeLbl(bAll.cc);
+  $("rNetToplam").textContent=fmt(nT)+" TL";
+  const pts=[];if(s15>0)pts.push(s15+" saat ×1,5");if(s2>0)pts.push(s2+" saat ×2,0");
+  $("rHeroSub").textContent=pts.join(" + ");
+  $("rBrutHero").textContent=fmt(brut)+" TL";
+  $("rDilimHero").textContent=AYLAR[m-1]+" — "+dilim+" dilimi";
+  $("rNet15").textContent=s15>0?fmt(n15)+" TL":"—";
+  $("rSaat15Info").textContent=s15>0?s15+" saat × ×1,5":"Girilmedi";
+  $("rNet2").textContent=s2>0?fmt(n2)+" TL":"—";
+  $("rSaat2Info").textContent=s2>0?s2+" saat × ×2,0":"Girilmedi";
+  $("rFmBrutToplam").textContent=fmt(fbT)+" TL";
+  $("rEfektif").textContent="Efektif oran: %"+ef;
+  $("rSaatlik").textContent=fmt(sl)+" TL/saat";
+  renderBordroFM("bNormal",normal,"#e2e8f0");
+  renderBordroFM("bFm15",b15,"#60a5fa");
+  renderBordroFM("bFmAll",bAll,"#f59e0b");
+  renderFark("fark15Rows",normal,b15,fb15,"#60a5fa");
+  renderFark("fark2Rows",b15,bAll,fb2,"#f59e0b");
+  $("rFarkToplam").textContent=fmtD(nT);
+  $("iCumPrev").textContent=fmt(normal.cp)+" TL";
+  $("iCumCur").textContent=fmt(bAll.cc)+" TL";
+  $("iDilim").textContent=dilim;
+  let note=`* ${AYLAR[m-1]} öncesi ${m-1} ayın aynı maaşla çalışıldığı varsayılmıştır. Normal mesai: ×1,5 (İş K. md. 41). Resmi tatil: ×2,0 (İş K. md. 47). SGK tavan: 297.270 TL/ay. 2026 CottGroup parametreleri.`;
+  if(bAll.brut>SGK_TAVAN)note+=" ⚠ Toplam brüt SGK tavanını aşıyor.";
+  $("fmNoteText").textContent=note;
+  $("fmResults").classList.remove("hidden");
+  $("fmResults").scrollIntoView({behavior:"smooth",block:"start"});
+}
+
+// ─── Event Listeners ──────────────────────────────────────────────────────
+document.addEventListener("DOMContentLoaded",()=>{
+  $("navBtnBordro").addEventListener("click",()=>switchTab("bordro"));
+  $("navBtnFm").addEventListener("click",()=>switchTab("fm"));
+  $("btn-brut").addEventListener("click",()=>setMode("brut"));
+  $("btn-net").addEventListener("click",()=>setMode("net"));
+  $("btnHesaplaBordro").addEventListener("click",hesaplaBordro);
+  $("btnHesaplaFM").addEventListener("click",hesaplaFM);
+  $("btnPdfIndir").addEventListener("click",pdfIndir);
+  $("accBordro").addEventListener("click",()=>accToggle("accBordro","accBordroBody"));
+  $("accDilim").addEventListener("click",()=>accToggle("accDilim","accDilimBody"));
+});
+</script>
+</body>
+</html>
